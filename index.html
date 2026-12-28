@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>D.I.I. APPS</title>
+<meta name="theme-color" content="#141517">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="D.I.I.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+/* Colores iguales a la app de Android */
+:root{--fondo:#141517;--panel:#1c1e21;--panel2:#25282c;--linea:#35393f;--texto:#e9eaec;--suave:#9ba1a8;--naranja:#ff4f00;--rojo:#ff6b6b;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important} /* lo oculto queda oculto aunque tenga display:flex */
+html,body{margin:0;background:var(--fondo);color:var(--texto);font:16px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+input,textarea{font:inherit;color:var(--texto)}
+.pag{max-width:640px;margin:0 auto;padding:0 16px 40px}
+.barra{display:flex;align-items:center;gap:6px;padding:10px 0;position:sticky;top:0;background:var(--fondo);z-index:5}
+.barra h1{font-size:20px;margin:0;flex:1}
+.link{background:none;border:0;color:var(--naranja);font-size:16px;padding:8px 6px;min-height:44px}
+.link.b{font-weight:700}
+.btn{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--linea);background:transparent;font-size:15px}
+.btn.pri{background:var(--naranja);border-color:var(--naranja);color:#fff;font-weight:700}
+.btn.roj{color:var(--rojo)}
+.fila{display:flex;flex-wrap:wrap;gap:8px}
+.sua{color:var(--suave)}
+.card{display:flex;border:1px solid var(--linea);background:var(--panel);border-radius:12px;overflow:hidden;margin-top:12px}
+.card>i{width:5px;background:var(--naranja);flex:none}
+.card>div{padding:14px;flex:1}
+/* Menú */
+.logo{font-size:36px;font-weight:800;margin:24px 0 0}
+.raya{width:60px;height:4px;background:var(--naranja);margin:8px 0 22px}
+.menu{width:100%;text-align:left;border:1px solid var(--linea);background:var(--panel);border-radius:14px;padding:0;display:flex;overflow:hidden;margin-bottom:14px}
+.menu i{width:6px;background:var(--naranja);align-self:stretch}
+.menu span{padding:18px;display:block}
+.menu b{font-size:22px;display:block}
+.menu small{color:var(--suave);font-size:14px}
+.menu[disabled]{opacity:.45}
+/* Contador */
+.meses{display:flex;align-items:center;gap:8px}
+.meses h2{flex:1;text-align:center;font-size:22px;margin:0}
+.cuad{width:48px;height:48px;border-radius:10px;border:1px solid var(--linea);background:var(--panel2);font-size:24px;font-weight:700;flex:none}
+.cuad.nar{background:var(--naranja);border-color:var(--naranja);color:#fff}
+.cuad:disabled{color:var(--linea)}
+.donde{width:100%;text-align:left;border:1px solid var(--naranja);background:#2a1a12;border-radius:12px;padding:14px;margin-top:12px}
+.donde small{color:var(--naranja);font-weight:700;font-size:12px;display:block}
+.donde b{font-size:17px}
+.et{font-size:14px;color:var(--suave);margin:14px 0 6px;display:block}
+.campo{width:100%;min-height:50px;border-radius:8px;border:1px solid var(--linea);background:transparent;padding:0 12px;font-size:16px}
+.chips{display:flex;gap:8px}
+.chip{flex:1;min-height:42px;border-radius:21px;border:1px solid var(--linea);background:transparent;color:var(--suave);font-size:14px}
+.chip.on{background:var(--naranja);border-color:var(--naranja);color:#fff;font-weight:700}
+.cat{display:flex;align-items:center;gap:6px;border:1px solid var(--linea);background:var(--panel);border-radius:12px;padding:8px 8px 8px 14px;margin-top:10px}
+.cat span{flex:1;font-size:15px}
+.num{width:64px;height:48px;text-align:center;font-size:18px;font-weight:700;border:1px solid var(--linea);border-radius:8px;background:transparent}
+.num:focus{border-color:var(--naranja);outline:none}
+.totales{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--linea);padding:10px 20px calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;z-index:6}
+.totales small{font-size:12px;color:var(--suave);font-weight:700;display:block}
+.totales b{font-size:26px}
+.conTotales{padding-bottom:110px}
+/* Tabla resumen */
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;font-size:13px}
+td,th{border:1px solid var(--linea);padding:8px 6px;text-align:center;min-width:48px}
+td:first-child,th:first-child{text-align:left;min-width:190px;max-width:190px}
+th{background:#1f3a5f;color:#fff}
+td:last-child{font-weight:700;color:var(--naranja)}
+tr.tot td{background:#2a3340;font-weight:700;color:var(--texto)}
+/* Ventanas */
+.velo{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.vent{background:#2b2d31;border-radius:24px;padding:22px;max-width:440px;width:100%;max-height:86vh;overflow:auto}
+.vent h3{margin:0 0 12px;font-size:22px;font-weight:500}
+.vent .acc{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
+.vent .acc button{background:none;border:0;color:var(--naranja);font-size:15px;font-weight:600;min-height:40px;padding:0 10px}
+.vent .acc button.roj{color:var(--rojo)}
+.vent .acc button:disabled{color:var(--suave)}
+.vent label{display:block;font-size:13px;color:var(--suave);margin:10px 0 4px}
+.imp{padding:8px 0}
+.caja{width:26px;height:26px;border:2px solid var(--suave);border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:var(--naranja);font-weight:800;flex:none}
+.caja.on{border-color:var(--naranja)}
+
+/* Botones de texto rojos y etiquetas */
+.link.roj{color:var(--rojo)}
+.tag{font-size:12px;border-radius:99px;padding:3px 10px;background:#3a1a10;color:#ffb08a;white-space:nowrap}
+.tag.ok{background:#12301f;color:#3ecf8e}
+/* Formulario de inspección */
+.sec{background:var(--panel);border:1px solid var(--linea);border-radius:12px;padding:16px;margin-top:14px}
+.tit{font-size:18px;margin:0 0 14px;padding-left:10px;border-left:4px solid var(--naranja);line-height:1.25}
+.sub{font-weight:700;text-decoration:underline;margin:0 0 12px}
+.cmp{margin-top:14px}.cmp:first-child{margin-top:0}
+.cmp .et{margin-top:0}
+.marcas{display:flex;flex-wrap:wrap;gap:8px}
+.mk{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:6px 14px 6px 6px;border-radius:8px;border:1px solid var(--linea);background:transparent;font-size:15px}
+.mk.on{border-color:var(--naranja);background:#2a1a12}
+.area{min-height:96px;padding:10px 12px;resize:vertical}
+.ext{background:var(--panel2);border:1px solid var(--linea);border-radius:10px;padding:12px;margin-bottom:10px}
+input[type=datetime-local].campo{-webkit-appearance:none;appearance:none;display:block;text-align:left}
+/* Calculadora (copiada de Calculadora_6_meses.html) */
+@font-face{font-family:Inter;src:url(inter_regular.ttf);font-weight:400}
+@font-face{font-family:Inter;src:url(inter_medium.ttf);font-weight:500}
+@font-face{font-family:Inter;src:url(inter_bold.ttf);font-weight:700}
+html:has(body.modoCalc),body.modoCalc{background:#0e1013}
+.calc{--bg:#0e1013;--card:#16191e;--line:#262b33;--ink:#e8eaed;--mute:#8b929c;--acc:#4fd1c5;font:16px/1.55 Inter,system-ui,sans-serif;color:var(--ink);display:block;max-width:520px;margin:0 auto;padding:12px 20px 40px}
+.calc-volver{background:none;border:0;color:var(--mute);font:500 15px Inter,system-ui,sans-serif;padding:8px 0;min-height:44px}
+.calc h1{font-size:32px;line-height:1.05;margin:12px 0 28px;font-weight:700;text-wrap:balance}
+.calc label{display:block;font-size:14px;color:var(--mute);margin-bottom:8px}
+.calc input[type=date]{width:100%;font:inherit;font-size:18px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:52px;-webkit-appearance:none;appearance:none;display:block;text-align:left}
+.calc input[type=date]::-webkit-calendar-picker-indicator{filter:invert(.8)}
+.calc input:focus-visible,.calc button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.calc .row{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 0}
+.calc .row button{flex:1 1 64px;min-height:44px;font:inherit;font-size:15px;font-weight:500;color:var(--mute);background:var(--card);border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.calc .row button[aria-pressed=true]{color:var(--bg);background:var(--acc);border-color:var(--acc)}
+.calc .res{margin-top:32px;padding:24px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.calc .k{font-size:14px;color:var(--mute)}
+.calc .big{font-size:clamp(28px,8vw,40px);line-height:1.1;font-weight:700;margin:6px 0 2px;text-wrap:balance}
+.calc .big::first-letter{text-transform:uppercase}
+.calc .track{position:relative;height:2px;background:var(--line);margin:24px 0 10px}
+.calc .track i{position:absolute;inset:0 auto 0 0;width:100%;background:var(--acc);transform-origin:left;transition:transform .5s ease}
+.calc .track::before,.calc .track::after{content:"";position:absolute;top:-5px;width:12px;height:12px;border-radius:50%;background:var(--acc)}
+.calc .track::before{left:-2px}.calc .track::after{right:-2px}
+.calc .ends{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--mute)}
+.calc .ends span:last-child{text-align:right}
+.calc .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.calc .stats b{display:block;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.calc .stats span{font-size:13px;color:var(--mute)}
+.calc .note{font-size:13px;color:var(--mute);margin:16px 0 0}
+.calc .empty{color:var(--mute)}
+@media(prefers-reduced-motion:reduce){.calc .track i{transition:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<input type="file" id="archivo" accept=".json,application/json" hidden>
+<div id="velo" class="velo" hidden><div class="vent" id="vent"></div></div>
+
+<!-- Librería para armar los PDF (va incluida, así funciona sin internet) -->
+<script src="jspdf.umd.min.js"></script>
+<!-- Partes comunes: menú, ventanas, compartir -->
+<script src="comun.js"></script>
+<!-- Las mini apps -->
+<script src="estadisticas.js"></script>
+<script src="inspecciones.js"></script>
+<script src="calculadora.js"></script>
+<script>
+// Arranque: dibuja el menú y guarda la app en el celu para que funcione sin internet
+render();
+if ("serviceWorker" in navigator && isSecureContext) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
