@@ -303,20 +303,35 @@ document.addEventListener("input", e => {
 // ---------------------------------------------------------------------
 //  Formulario (4 hojas)
 // ---------------------------------------------------------------------
-function abrirInsp(i, esNueva){ inspAbierta = i; inspEsNueva = esNueva; inspCambiada = false; inspHoja = 1; ir("inspForm"); }
+function abrirInsp(i, esNueva){ extAbiertos = new Set(); inspAbierta = i; inspEsNueva = esNueva; inspCambiada = false; inspHoja = 1; ir("inspForm"); }
 
 function marcasHtml(c){
   const elegidas = c.tipo === Tipo.VARIAS ? (inspAbierta.multiples[c.id] || []) : [inspAbierta.valores[c.id]].filter(Boolean);
   return `<div class="marcas">${c.opciones.map(op => { const on = elegidas.includes(op);
     return `<button class="mk ${on ? "on" : ""}" data-acc="marca" data-k="${c.id}" data-v="${esc(op)}"><span class="caja ${on ? "on" : ""}">${on ? "X" : ""}</span>${esc(op)}</button>`; }).join("")}</div>`;
 }
+// Texto corto del extintor cerrado (igual que en Android): "ABC 5 kg · vence 03/2027 · Entrada · oblea 123"
+function resumenExtintor(f){
+  const tipo = (f.tipo || "").trim(), carga = (f.carga || "").trim();
+  const partes = [[tipo, carga ? carga + " kg" : ""].filter(Boolean).join(" "),
+                  (f.vto || "").trim() ? "vence " + f.vto.trim() : "",
+                  (f.ubic || "").trim(),
+                  (f.obl || "").trim() ? "oblea " + f.obl.trim() : ""].filter(Boolean);
+  return partes.length ? partes.join(" · ") : "sin datos";
+}
+// Extintores abiertos en pantalla (solo de la pantalla: no se guarda ni cambia el PDF)
+let extAbiertos = new Set();
 function extintoresHtml(){
-  return inspAbierta.extintores.map((f, i) => `<div class="ext"><b>Extintor ${i+1}</b>
-    ${COLUMNAS_EXTINTOR.map(([k, t]) => `<label class="et">${esc(t)}</label>
+  return inspAbierta.extintores.map((f, i) => { const ab = extAbiertos.has(i);
+    return `<div class="ext ${ab ? "abierto" : ""}">
+    <div class="extCab" data-acc="togExt" data-i="${i}"><span class="flecha">${ab ? "▾" : "▸"}</span>
+      <div><b>Extintor ${i+1}</b>${ab ? "" : `<div class="sua" style="font-size:13px">${esc(resumenExtintor(f))}</div>`}</div></div>
+    ${ab ? `<div class="extCuerpo">${COLUMNAS_EXTINTOR.map(([k, t]) => `<label class="et">${esc(t)}</label>
       <input class="campo" data-e="${k}" data-i="${i}" value="${esc(f[k] || "")}" ${k === "vto" ? 'placeholder="mm/aaaa"' : ""} ${k === "carga" ? 'inputmode="decimal"' : ""} autocomplete="off">`).join("")}
-    <button class="link roj" data-acc="quitarExt" data-i="${i}">Quitar</button></div>`).join("") +
+    <button class="link roj" data-acc="quitarExt" data-i="${i}">Quitar</button></div>` : ""}</div>`; }).join("") +
     `<button class="btn" data-acc="agregarExt">+ Agregar extintor</button>`;
 }
+
 function campoHtml(c){
   const et = c.etiqueta ? `<label class="et">${esc(c.etiqueta)}</label>` : "";
   const v = inspAbierta.valores[c.id] || "";
@@ -373,11 +388,13 @@ Object.assign(ACC, {
     b.closest(".marcas").outerHTML = marcasHtml(c);
     inspCambio();
   },
-  agregarExt(){ inspAbierta.extintores.push({}); $("extBox").innerHTML = extintoresHtml(); inspCambio(); },
+  agregarExt(){ extAbiertos = new Set([inspAbierta.extintores.length]); inspAbierta.extintores.push({}); $("extBox").innerHTML = extintoresHtml(); inspCambio(); },
   quitarExt(b){
     const i = +b.dataset.i;
-    confirmar("Quitar", `¿Quitar el extintor ${i+1}?`, "Quitar", () => { inspAbierta.extintores.splice(i, 1); $("extBox").innerHTML = extintoresHtml(); inspCambio(); });
+    confirmar("Quitar", `¿Quitar el extintor ${i+1}?`, "Quitar", () => { inspAbierta.extintores.splice(i, 1);
+      extAbiertos = new Set([...extAbiertos].filter(x => x !== i).map(x => x > i ? x - 1 : x)); $("extBox").innerHTML = extintoresHtml(); inspCambio(); });
   },
+  togExt(b){ const i = +b.dataset.i; extAbiertos.has(i) ? extAbiertos.delete(i) : extAbiertos.add(i); $("extBox").innerHTML = extintoresHtml(); },
   pdfInspActual(){ hacerPdfInsp(inspAbierta); }
 });
 

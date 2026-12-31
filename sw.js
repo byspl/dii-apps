@@ -1,6 +1,6 @@
 // Service worker: guarda la app en el celu para que funcione SIN internet.
 // Cuando subas una versión nueva, cambiá el número de VERSION para que se actualice.
-const VERSION = 'dii-v3';
+const VERSION = 'dii-v4';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -15,6 +15,8 @@ const ARCHIVOS = [
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
+  './icon-maskable-512.png',
+  './favicon.png',
   './apple-touch-icon.png'
 ];
 const OPCIONALES = [];

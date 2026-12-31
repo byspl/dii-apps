@@ -11,7 +11,21 @@
 <meta name="apple-mobile-web-app-title" content="D.I.I.">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="favicon.png">
+<!-- Pantallas de inicio del iPhone (una por tamaño de modelo) -->
+<link rel="apple-touch-startup-image" href="inicio-640x1136.png" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="inicio-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="inicio-1242x2208.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="inicio-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="inicio-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="inicio-1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="inicio-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="inicio-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="inicio-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="inicio-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="inicio-1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="inicio-1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="inicio-1260x2736.png" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
 <style>
 /* Colores iguales a la app de Android */
 :root{--fondo:#141517;--panel:#1c1e21;--panel2:#25282c;--linea:#35393f;--texto:#e9eaec;--suave:#9ba1a8;--naranja:#ff4f00;--rojo:#ff6b6b;color-scheme:dark}
@@ -100,7 +114,11 @@ tr.tot td{background:#2a3340;font-weight:700;color:var(--texto)}
 .mk{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:6px 14px 6px 6px;border-radius:8px;border:1px solid var(--linea);background:transparent;font-size:15px}
 .mk.on{border-color:var(--naranja);background:#2a1a12}
 .area{min-height:96px;padding:10px 12px;resize:vertical}
-.ext{background:var(--panel2);border:1px solid var(--linea);border-radius:10px;padding:12px;margin-bottom:10px}
+.ext{background:var(--panel2);border:1px solid var(--linea);border-radius:10px;margin-bottom:10px}
+.ext.abierto{border-color:var(--naranja)}
+.extCab{display:flex;align-items:center;gap:8px;padding:14px 12px;cursor:pointer;min-height:44px}
+.extCab .flecha{color:var(--naranja);font-size:18px;width:20px}
+.extCuerpo{padding:0 12px 12px}
 input[type=datetime-local].campo{-webkit-appearance:none;appearance:none;display:block;text-align:left}
 /* Calculadora (copiada de Calculadora_6_meses.html) */
 @font-face{font-family:Inter;src:url(inter_regular.ttf);font-weight:400}

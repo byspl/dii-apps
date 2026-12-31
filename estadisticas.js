@@ -27,13 +27,14 @@ const MAXIMO = 99999;
 // ---------------------------------------------------------------------
 //  Datos
 // ---------------------------------------------------------------------
-function mesVacio(){ return {conteos:{}, responsable:"", estado:"PENDIENTE", actualizado:0, donde:{dia:"",apartado:"",hora:"",nota:""}}; }
+function mesVacio(){ return {conteos:{}, responsable:"", estado:"PENDIENTE", actualizado:0, donde:{dia:"",apartado:"",hora:"",nota:""}, juntados:[]}; }
 function normMes(m){
   const v = mesVacio(); if (!m) return v;
   const c = {}; for (const [id] of CATS) { const n = parseInt(m.conteos?.[id]) || 0; if (n > 0) c[id] = Math.min(n, MAXIMO); }
   for (const k in (m.conteos||{})) if (!(k in c) && (parseInt(m.conteos[k])||0) > 0) c[k] = parseInt(m.conteos[k]);
   return {conteos:c, responsable:String(m.responsable||""), estado: ESTADOS[m.estado] ? m.estado : "PENDIENTE",
           actualizado: Number(m.actualizado)||0,
+          juntados: Array.isArray(m.juntados) ? m.juntados.map(String) : [],
           donde:{dia:String(m.donde?.dia||""),apartado:String(m.donde?.apartado||""),hora:String(m.donde?.hora||""),nota:String(m.donde?.nota||"")}};
 }
 const cant = (m, id) => m.conteos[id] || 0;
@@ -43,6 +44,53 @@ const tieneAlgo = m => totalMes(m) > 0 || !dondeVacio(m.donde) || m.estado !== "
 function mismoContenido(a, b){
   const ca = CATS.map(([id]) => cant(a,id)).join(","), cb = CATS.map(([id]) => cant(b,id)).join(",");
   return ca === cb && a.estado === b.estado && a.responsable.trim() === b.responsable.trim() && JSON.stringify(a.donde) === JSON.stringify(b.donde);
+}
+// ---- Huella de un mes (IGUAL que en Android, así se reconoce el mismo archivo en la app y en la web) ----
+// SHA-256 escrito acá mismo para que funcione sin internet y sin esperar.
+function sha256Hex(texto){
+  const b = new TextEncoder().encode(texto);
+  const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const largo = b.length, bloques = Math.ceil((largo + 9) / 64), m = new Uint8Array(bloques * 64);
+  m.set(b); m[largo] = 0x80;
+  const bits = largo * 8, dv = new DataView(m.buffer);
+  dv.setUint32(m.length - 8, Math.floor(bits / 0x100000000)); dv.setUint32(m.length - 4, bits >>> 0);
+  const w = new Uint32Array(64), rot = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let i = 0; i < bloques; i++) {
+    for (let t = 0; t < 16; t++) w[t] = dv.getUint32(i * 64 + t * 4);
+    for (let t = 16; t < 64; t++) {
+      const s0 = rot(w[t-15],7) ^ rot(w[t-15],18) ^ (w[t-15] >>> 3), s1 = rot(w[t-2],17) ^ rot(w[t-2],19) ^ (w[t-2] >>> 10);
+      w[t] = (w[t-16] + s0 + w[t-7] + s1) >>> 0;
+    }
+    let [a, bb, c, d, e, f, g, h] = H;
+    for (let t = 0; t < 64; t++) {
+      const t1 = (h + (rot(e,6) ^ rot(e,11) ^ rot(e,25)) + ((e & f) ^ (~e & g)) + K[t] + w[t]) >>> 0;
+      const t2 = ((rot(a,2) ^ rot(a,13) ^ rot(a,22)) + ((a & bb) ^ (a & c) ^ (bb & c))) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = bb; bb = a; a = (t1 + t2) >>> 0;
+    }
+    H[0]=(H[0]+a)>>>0; H[1]=(H[1]+bb)>>>0; H[2]=(H[2]+c)>>>0; H[3]=(H[3]+d)>>>0; H[4]=(H[4]+e)>>>0; H[5]=(H[5]+f)>>>0; H[6]=(H[6]+g)>>>0; H[7]=(H[7]+h)>>>0;
+  }
+  return H.map(x => x.toString(16).padStart(8, "0")).join("");
+}
+// Mismo texto que arma Android: categorías con número (ordenadas), estado, responsable, dónde quedé y fecha de cambio
+function huella(m){
+  let t = "";
+  Object.keys(m.conteos).filter(k => m.conteos[k] > 0).sort().forEach(k => { t += k + "=" + m.conteos[k] + ";"; });
+  t += "|" + m.estado + "|" + m.responsable.trim() + "|" + m.donde.dia + "|" + m.donde.apartado + "|" + m.donde.hora + "|" + m.donde.nota + "|" + m.actualizado;
+  return sha256Hex(t).slice(0, 16);   // los primeros 8 bytes, igual que Android
+}
+// Suma dos versiones del mismo mes (10 + 10 = 20).
+// Estado: Completo solo si los dos estaban en Completo. Dónde quedé y responsable: los tuyos (si están vacíos, los del archivo).
+function juntarMeses(l, e){
+  const conteos = {};
+  new Set([...Object.keys(l.conteos), ...Object.keys(e.conteos)]).forEach(k => { const n = cant(l,k) + cant(e,k); if (n > 0) conteos[k] = n; });
+  return {conteos, responsable: l.responsable.trim() ? l.responsable : e.responsable,
+          estado: l.estado === "COMPLETO" && e.estado === "COMPLETO" ? "COMPLETO" : "INCOMPLETO",
+          actualizado: 0, donde: dondeVacio(l.donde) ? e.donde : l.donde,
+          juntados: [...new Set([...l.juntados, ...e.juntados, huella(e)])]};
 }
 function anioVacio(anio){ return {formato:FORMATO, anio, actualizado:0, meses:{}}; }
 const mes = (a, n) => normMes(a.meses[n]);
@@ -87,21 +135,30 @@ function planImportacion(local, entrante){
     const e = mes(entrante, n); if (!tieneAlgo(e)) continue;
     const l = local ? mes(local, n) : mesVacio();
     const caso = !tieneAlgo(l) ? "AGREGAR" : mismoContenido(l, e) ? "IGUAL" : "CONFLICTO";
-    plan.push({mes:n, caso, local:l, entrante:e});
+    plan.push({mes:n, caso, local:l, entrante:e, yaJuntado: l.juntados.includes(huella(e))});
   }
   return plan;
 }
 function aplicarImportacion(anio, elegidos){
   const a = cargar(anio) || anioVacio(anio);
-  elegidos.forEach(p => { a.meses[p.mes] = p.entrante; });   // conserva la fecha original del mes
+  elegidos.forEach(p => {
+    if (p.eleccion === "JUNTAR") conMes(a, p.mes, juntarMeses(mes(a, p.mes), p.entrante));   // cambia en este celu: fecha de ahora
+    else {   // IMPORTADO: tal cual, con su fecha original; se anota su huella para no sumarlo después
+      const e = Object.assign({}, p.entrante); e.juntados = [...new Set([...e.juntados, huella(e)])];
+      a.meses[p.mes] = e;
+    }
+  });
   a.actualizado = Date.now(); guardar(a); return a;
 }
+// Igual que Android: sin "juntados" vacío
+function mesParaArchivo(m){ const o = Object.assign({}, m); if (!o.juntados || !o.juntados.length) delete o.juntados; return o; }
 function exportarAnio(a){
-  const o = Object.assign({}, a, {tipo:"anio"});
+  const meses = {}; for (const k in a.meses) meses[k] = mesParaArchivo(normMes(a.meses[k]));
+  const o = Object.assign({}, a, {meses, tipo:"anio"});
   return {nombre:`Estadistica DII ${a.anio}.json`, blob:new Blob([JSON.stringify(o,null,2)],{type:"application/json"})};
 }
 function exportarMes(a, n){
-  const o = {formato:FORMATO, anio:a.anio, actualizado:a.actualizado, meses:{[n]:mes(a,n)}, tipo:"mes"};
+  const o = {formato:FORMATO, anio:a.anio, actualizado:a.actualizado, meses:{[n]:mesParaArchivo(mes(a,n))}, tipo:"mes"};
   return {nombre:`Estadistica DII ${a.anio} - ${MESES[n-1]}.json`, blob:new Blob([JSON.stringify(o,null,2)],{type:"application/json"})};
 }
 function fechaCambio(ms){
@@ -413,20 +470,24 @@ function importarEstadistica(texto){
   vistaPrevia(entrante.anio, planImportacion(cargar(entrante.anio), entrante));
 }
 function vistaPrevia(anio, plan){
-  const traer = {}; plan.forEach(p => traer[p.mes] = p.caso === "AGREGAR");
+  // Qué se eligió en cada mes: MIO, IMPORTADO o JUNTAR
+  const elec = {}; plan.forEach(p => elec[p.mes] = p.caso === "AGREGAR" ? "IMPORTADO" : "MIO");
   function dibujar(){
-    const elegidos = plan.filter(p => p.caso !== "IGUAL" && traer[p.mes]);
+    const elegidos = plan.filter(p => p.caso !== "IGUAL" && elec[p.mes] !== "MIO").map(p => Object.assign({}, p, {eleccion: elec[p.mes]}));
     const html = `<h3>Importar Estadística ${anio}</h3>` + (plan.length ? "" : `<div>El archivo no trae meses con datos.</div>`) +
       plan.map(p => {
         const nom = MESES[p.mes-1];
         if (p.caso === "AGREGAR") return `<div class="imp" data-tog="${p.mes}" style="display:flex;gap:10px;align-items:center;cursor:pointer">
-            <span class="caja ${traer[p.mes] ? "on" : ""}">${traer[p.mes] ? "✓" : ""}</span>
+            <span class="caja ${elec[p.mes] === "IMPORTADO" ? "on" : ""}">${elec[p.mes] === "IMPORTADO" ? "✓" : ""}</span>
             <div><b>${nom}</b><div class="sua" style="font-size:13px">Se agrega (${totalMes(p.entrante)} intervenciones)</div></div></div>`;
         if (p.caso === "IGUAL") return `<div class="imp"><b>${nom}</b><div class="sua" style="font-size:13px">Ya lo tenés igual, no hace falta</div></div>`;
         return `<div class="imp"><b style="color:var(--naranja)">⚠ ${nom}: los dos tienen datos distintos</b>
             <div class="sua" style="font-size:13px">Tuyo: ${totalMes(p.local)} (cambiado ${fechaCambio(p.local.actualizado)})<br>Importado: ${totalMes(p.entrante)} (cambiado ${fechaCambio(p.entrante.actualizado)})</div>
-            <div class="chips" style="margin-top:6px"><button class="chip ${!traer[p.mes] ? "on" : ""}" data-elige="${p.mes}" data-v="0">Mío</button>
-            <button class="chip ${traer[p.mes] ? "on" : ""}" data-elige="${p.mes}" data-v="1">Importado</button></div></div>`;
+            ${p.yaJuntado ? `<div style="font-size:13px;color:var(--naranja)">Este archivo ya lo juntaste a este mes: no se suma de nuevo.</div>` : ""}
+            ${elec[p.mes] === "JUNTAR" ? `<div style="font-size:13px"><b>Juntado quedaría: ${totalMes(p.local) + totalMes(p.entrante)}</b></div>` : ""}
+            <div class="chips" style="margin-top:6px"><button class="chip ${elec[p.mes] === "MIO" ? "on" : ""}" data-elige="${p.mes}" data-v="MIO">Mío</button>
+            <button class="chip ${elec[p.mes] === "IMPORTADO" ? "on" : ""}" data-elige="${p.mes}" data-v="IMPORTADO">Importado</button>
+            ${p.yaJuntado ? "" : `<button class="chip ${elec[p.mes] === "JUNTAR" ? "on" : ""}" data-elige="${p.mes}" data-v="JUNTAR">Juntar</button>`}</div></div>`;
       }).join("");
     ventana(html, [["Cancelar", cerrarVentana],
       [elegidos.length ? `Importar seleccionados (${elegidos.length})` : "Nada para importar", () => {
@@ -437,8 +498,8 @@ function vistaPrevia(anio, plan){
       }, "", !elegidos.length]]);
     $("vent").onclick = e => {
       const t = e.target.closest("[data-tog]"), c = e.target.closest("[data-elige]");
-      if (t) { traer[t.dataset.tog] = !traer[t.dataset.tog]; dibujar(); }
-      if (c) { traer[c.dataset.elige] = c.dataset.v === "1"; dibujar(); }
+      if (t) { elec[t.dataset.tog] = elec[t.dataset.tog] === "IMPORTADO" ? "MIO" : "IMPORTADO"; dibujar(); }
+      if (c) { elec[c.dataset.elige] = c.dataset.v; dibujar(); }
     };
   }
   dibujar();
